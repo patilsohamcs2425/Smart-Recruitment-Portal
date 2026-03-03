@@ -3,4 +3,4 @@ flask-mail
 pymongo
 dnspython
 gunicorn
-python-dotenv
+pdfminer.six

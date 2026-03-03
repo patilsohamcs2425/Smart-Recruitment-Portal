@@ -2,10 +2,13 @@ import pymongo
 from bson.objectid import ObjectId
 import datetime
 import random
+import os
+# --- IMPORT THE REAL AI PARSER ---
+from resume_parser import extract_skills_from_resume 
 
 class DatabaseManager:
     def __init__(self):
-        # PASTE YOUR MONGODB CONNECTION STRING HERE
+        # Your specific connection string
         self.client = pymongo.MongoClient("mongodb+srv://admin:admin123@cluster0.nkis609.mongodb.net/?appName=Cluster0")
         self.db = self.client['smart_recruitment']
 
@@ -41,15 +44,28 @@ class DatabaseManager:
         except:
             return None
 
-    # --- APPLICATION FUNCTIONS ---
+    # --- APPLICATION FUNCTIONS (UPDATED WITH AI) ---
     def add_application(self, name, email, job_id, resume_filename, job_title):
         apps = self.db.applications
         tracking_code = "APP" + str(random.randint(1000, 9999))
         
-        # Simulate AI Score
-        match_score = random.randint(65, 95) 
-        skills_found = ["Python", "Flask", "Communication"]
+        # 1. Get the Job's required skills from DB to compare against
+        job = self.get_job_by_id(job_id)
+        job_skills = job['skills'] if job else ""
+        
+        # 2. Define path to the uploaded resume
+        # This assumes your 'uploads' folder is in the same directory
+        resume_path = os.path.join("uploads", resume_filename)
+        
+        # 3. CALL THE REAL AI PARSER
+        if os.path.exists(resume_path):
+            skills_found, match_score = extract_skills_from_resume(resume_path, job_skills)
+        else:
+            # Fallback if file save failed for some reason
+            skills_found = []
+            match_score = 0
 
+        # 4. Save Real Data to Database
         app_data = {
             "name": name,
             "email": email,
@@ -57,8 +73,8 @@ class DatabaseManager:
             "job_title": job_title,
             "resume": resume_filename,
             "tracking_code": tracking_code,
-            "match_score": match_score,
-            "skills_found": ", ".join(skills_found),
+            "match_score": match_score,              # REAL Score from PDF
+            "skills_found": ", ".join(skills_found), # REAL Skills from PDF
             "status": "Pending",
             "applied_at": datetime.datetime.now()
         }
@@ -71,10 +87,9 @@ class DatabaseManager:
             app['application_id'] = str(app['_id'])
         return apps
 
-    # --- NEW FUNCTION FOR EMAILS ---
+    # --- EMAIL SUPPORT FUNCTIONS ---
     def get_application_by_id(self, app_id):
         try:
-            # We need this to get the candidate's EMAIL before updating status
             return self.db.applications.find_one({"_id": ObjectId(app_id)})
         except:
             return None

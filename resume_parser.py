@@ -1,33 +1,33 @@
-import spacy
 from pdfminer.high_level import extract_text
+import re
 
-class ResumeAnalyzer:
-    def __init__(self, job_skills_text):
-        try:
-            self.nlp = spacy.load("en_core_web_sm")
-        except:
-            self.nlp = spacy.blank("en")
+def extract_skills_from_resume(pdf_path, job_skills_string):
+    try:
+        # 1. Extract text from PDF
+        text = extract_text(pdf_path).lower()
+        
+        # 2. Process Job Skills (e.g., "Python, Flask, SQL" -> ['python', 'flask', 'sql'])
+        required_skills = [s.strip().lower() for s in job_skills_string.split(',')]
+        
+        found_skills = []
+        match_count = 0
+        
+        # 3. Check for each skill in the resume text
+        for skill in required_skills:
+            # We search for the skill as a whole word to avoid partial matches
+            # (e.g., avoid matching "Java" inside "Javascript" if only "Java" is asked)
+            if re.search(r'\b' + re.escape(skill) + r'\b', text):
+                found_skills.append(skill.title())
+                match_count += 1
+        
+        # 4. Calculate Score
+        if len(required_skills) > 0:
+            score = int((match_count / len(required_skills)) * 100)
+        else:
+            score = 0
             
-        # Process job skills: "python, sql" -> {"python", "sql"}
-        self.target_skills = set([
-            token.text.lower() for token in self.nlp(job_skills_text) 
-            if not token.is_stop and not token.is_punct
-        ])
+        return found_skills, score
 
-    def extract_text(self, pdf_path):
-        return extract_text(pdf_path)
-
-    def analyze(self, resume_text):
-        doc = self.nlp(resume_text.lower())
-        resume_tokens = set([token.text for token in doc])
-        
-        # Find intersection (Matching skills)
-        matched_skills = self.target_skills.intersection(resume_tokens)
-        
-        if not self.target_skills:
-            return 0, [] # Avoid division by zero
-            
-        score = (len(matched_skills) / len(self.target_skills)) * 100
-        
-        # Return score AND the list of found skills
-        return round(score, 2), list(matched_skills)
+    except Exception as e:
+        print(f"Error parsing resume: {e}")
+        return [], 0
