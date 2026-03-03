@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Career Portal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* MAIN CARD */
+        .glass-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 40px;
+            width: 100%;
+            max-width: 600px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-top: 50px;
+            margin-bottom: 50px;
+        }
+
+        h1 { margin: 0; color: #2d3436; text-align: center; }
+        p { color: #636e72; text-align: center; font-size: 14px; }
+
+        label { font-weight: 600; font-size: 14px; margin-top: 15px; display: block; color: #2d3436; }
+        
+        input, select {
+            width: 100%; padding: 12px; margin-top: 5px;
+            border: 2px solid #dfe6e9; border-radius: 8px;
+            font-family: inherit; box-sizing: border-box;
+        }
+        
+        button {
+            width: 100%; padding: 14px; margin-top: 25px;
+            background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+            color: white; border: none; border-radius: 8px;
+            font-size: 16px; font-weight: 600; cursor: pointer;
+            transition: 0.3s;
+        }
+        button:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(108, 92, 231, 0.4); }
+
+        .job-desc-box { background: #eef2ff; padding: 15px; border-left: 4px solid #6c5ce7; border-radius: 5px; margin-top: 15px; font-size: 13px; color: #555; display: none; }
+
+        /* FOOTER STYLES */
+        .footer {
+            margin-top: auto;
+            padding: 20px;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 13px;
+            width: 100%;
+            background: rgba(0,0,0,0.2);
+        }
+        .footer a { color: white; text-decoration: none; margin: 0 10px; font-weight: 500; }
+        .footer a:hover { text-decoration: underline; color: #fff; }
+    </style>
+</head>
+<body>
+
+<div class="glass-container">
+    <h1>🚀 Smart Career Portal</h1>
+    <p>AI-Powered Resume Screening & Ranking System</p>
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <div style="background: #dff9fb; color: #22a6b3; padding: 10px; border-radius: 5px; text-align: center; margin-bottom: 15px;">
+          {{ messages[0] }}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <form action="/upload" method="POST" enctype="multipart/form-data">
+        <label>Full Name</label>
+        <input type="text" name="name" placeholder="John Doe" required>
+
+        <label>Email Address</label>
+        <input type="email" name="email" placeholder="john@example.com" required>
+
+        <label>Select Job Role</label>
+        <select name="job_id" id="jobSelect" required onchange="updateJobDescription()">
+            <option value="" disabled selected>-- Select Position --</option>
+            {% for job in jobs %}
+                <option value="{{ job.job_id }}" data-desc="{{ job.description }}">{{ job.title }}</option>
+            {% endfor %}
+        </select>
+
+        <div id="jobBox" class="job-desc-box">
+            <strong>Job Summary:</strong> <span id="jobText">...</span>
+        </div>
+
+        <label>Upload Resume (PDF)</label>
+        <input type="file" name="resume" accept=".pdf" required style="background: white;">
+
+        <button type="submit">Submit Application</button>
+    </form>
+</div>
+
+<div class="footer">
+    <a href="/">Home</a> |
+    <a href="/track">Track Status</a> |
+    <a href="/info#about">About Us</a> |
+    <a href="/contact">Contact</a> |
+    <a href="/info#privacy">Privacy & Terms</a> |
+    <a href="/hr/login">HR Login</a>
+    <br><br>
+    © 2025 Smart Recruitment System. All Rights Reserved.
+</div>
+
+<script>
+    function updateJobDescription() {
+        var select = document.getElementById("jobSelect");
+        var box = document.getElementById("jobBox");
+        var text = document.getElementById("jobText");
+        var desc = select.options[select.selectedIndex].getAttribute("data-desc");
+
+        if (desc && desc !== "None") { box.style.display = "block"; text.innerText = desc; } 
+        else { box.style.display = "none"; }
+    }
+</script>
+
+</body>
+</html>

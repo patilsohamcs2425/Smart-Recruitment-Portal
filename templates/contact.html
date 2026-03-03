@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Contact Us</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Poppins', sans-serif; background: #f4f6f9; min-height: 100vh; display: flex; align-items: center; justify-content: center; margin: 0; }
+        .container { background: white; padding: 40px; border-radius: 10px; width: 100%; max-width: 500px; box-shadow: 0 5px 20px rgba(0,0,0,0.1); }
+        h1 { color: #2c3e50; text-align: center; margin-bottom: 5px; }
+        .contact-info { background: #eef2ff; border-left: 4px solid #667eea; padding: 15px; border-radius: 5px; margin-bottom: 25px; font-size: 14px; color: #444; }
+        .contact-item { margin-bottom: 8px; display: flex; align-items: center; }
+        label { font-weight: 600; font-size: 13px; display: block; margin-top: 15px; color: #2d3436; }
+        input, textarea { width: 100%; padding: 12px; margin-top: 5px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background: #27ae60; color: white; border: none; border-radius: 5px; font-size: 16px; margin-top: 20px; cursor: pointer; font-weight: 600; }
+        .links { text-align: center; margin-top: 20px; font-size: 14px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>📞 Contact Support</h1>
+    <div class="contact-info">
+        <div class="contact-item">📧 <strong>Email:</strong>&nbsp; patilsohamcs242503@gmail.com</div>
+        <div class="contact-item">📱 <strong>Phone:</strong>&nbsp; +91 98204 56789</div>
+        <div class="contact-item">📍 <strong>Location:</strong>&nbsp; Mumbai, India</div>
+    </div>
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}<div style="background: #d4edda; color: #155724; padding: 10px; margin-bottom: 15px; text-align:center;">{{ messages[0] }}</div>{% endif %}
+    {% endwith %}
+    <form method="POST">
+        <label>Your Name</label><input type="text" name="name" required>
+        <label>Your Email</label><input type="email" name="email" required>
+        <label>Message</label><textarea name="message" rows="4" required></textarea>
+        <button type="submit">Send Message</button>
+    </form>
+    <div class="links"><a href="/">← Back to Home</a></div>
+</div>
+</body>
+</html>

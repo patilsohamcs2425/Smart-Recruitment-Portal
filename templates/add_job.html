@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Add New Job</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Poppins', sans-serif; background: #f4f6f9; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+        .card { background: white; padding: 40px; width: 100%; max-width: 500px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: #2c3e50; margin-bottom: 20px; }
+        label { font-weight: 600; display: block; margin-top: 15px; color: #333; }
+        input, textarea { width: 100%; padding: 12px; margin-top: 5px; border: 1px solid #ccc; border-radius: 5px; font-family: inherit; box-sizing: border-box; }
+        button { width: 100%; background: #6c5ce7; color: white; padding: 12px; border: none; border-radius: 5px; font-size: 16px; margin-top: 25px; cursor: pointer; font-weight: 600; }
+        button:hover { background: #5a49d1; }
+        .back-link { display: block; text-align: center; margin-top: 20px; color: #777; text-decoration: none; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>➕ Post a New Job</h2>
+    <form action="/admin/save_job" method="POST">
+        <label>Job Title:</label>
+        <input type="text" name="title" placeholder="e.g. Java Developer" required>
+
+        <label>Required Skills (comma separated):</label>
+        <input type="text" name="skills" placeholder="e.g. Java, Spring, SQL" required>
+
+        <label>Job Description:</label>
+        <textarea name="description" rows="5" placeholder="Enter job details..." required></textarea>
+
+        <button type="submit">Publish Job</button>
+    </form>
+    
+    <a href="/admin" class="back-link">Cancel & Go Back</a>
+</div>
+
+</body>
+</html>
