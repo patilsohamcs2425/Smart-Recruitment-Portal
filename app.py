@@ -1,6 +1,7 @@
 from flask import Flask, render_template, request, redirect, url_for, session, flash
 from werkzeug.utils import secure_filename
 from flask_mail import Mail, Message
+from threading import Thread # <--- ADDED FOR SPEED
 import os
 import datetime
 from db_manager import DatabaseManager
@@ -9,21 +10,32 @@ app = Flask(__name__)
 app.secret_key = "secret_key_for_session"
 app.config['UPLOAD_FOLDER'] = 'uploads'
 
-# --- EMAIL CONFIGURATION (GMAIL) ---
-# ⚠️ IMPORTANT: You MUST generate a Google App Password for this to work.
-# 1. Go to myaccount.google.com/security
-# 2. Search "App Passwords" -> Create new "Flask App"
-# 3. Paste the 16-digit code below.
+# --- EMAIL CONFIGURATION ---
 app.config['MAIL_SERVER'] = 'smtp.gmail.com'
 app.config['MAIL_PORT'] = 465
 app.config['MAIL_USERNAME'] = 'patilsohamcs242503@gmail.com' 
-app.config['MAIL_PASSWORD'] = 'byqw arux mmds evqg'  
+app.config['MAIL_PASSWORD'] = 'byqw arux mmds evqg' # Your App Password
 app.config['MAIL_USE_TLS'] = False
 app.config['MAIL_USE_SSL'] = True
 
 mail = Mail(app)
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 db = DatabaseManager()
+
+# --- BACKGROUND EMAIL FUNCTION (THE FIX) ---
+def send_async_email(app, msg):
+    with app.app_context():
+        try:
+            mail.send(msg)
+            print(f"✅ Email sent successfully to {msg.recipients}")
+        except Exception as e:
+            print(f"❌ Email failed to send: {e}")
+
+def send_email_background(subject, recipient, body):
+    msg = Message(subject, sender=app.config['MAIL_USERNAME'], recipients=[recipient])
+    msg.body = body
+    # This runs the email in a separate thread so the page loads INSTANTLY
+    Thread(target=send_async_email, args=(app, msg)).start()
 
 # --- ROUTES ---
 
@@ -48,13 +60,8 @@ def upload_resume():
 
         tracking_id = db.add_application(name, email, job_id, filename, job_title)
         
-        # --- 1. PROFESSIONAL CONFIRMATION EMAIL (CANDIDATE) ---
-        try:
-            msg = Message(f'Application Received: {job_title}', 
-                          sender=app.config['MAIL_USERNAME'], 
-                          recipients=[email])
-            
-            msg.body = f"""Dear {name},
+        # --- 1. SEND EMAIL IN BACKGROUND (FAST) ---
+        body_text = f"""Dear {name},
 
 Thank you for your interest in the {job_title} position at Smart Recruitment Corp.
 
@@ -67,16 +74,14 @@ Tracking ID: {tracking_id}
 Date Submitted: {datetime.datetime.now().strftime('%Y-%m-%d')}
 --------------------------------------------------
 
-You can track your status here: http://127.0.0.1:5000/track
+You can track your status here: https://smart-recruit.onrender.com/track
 
 Best Regards,
 Talent Acquisition Team
 Smart Recruitment Corp.
 """
-            mail.send(msg)
-            print(f"✅ Confirmation email sent to {email}")
-        except Exception as e:
-            print(f"❌ Email Failed: {e}")
+        # Call the background function
+        send_email_background(f'Application Received: {job_title}', email, body_text)
 
         return render_template('success.html', name=name, tracking_id=tracking_id)
     return redirect(url_for('home'))
@@ -96,13 +101,8 @@ def contact():
         user_email = request.form.get('email')
         message_body = request.form.get('message')
 
-        # --- 2. SUPPORT EMAIL (TO ADMIN) ---
-        try:
-            msg = Message(f'📢 New Support Ticket: {user_name}', 
-                          sender=app.config['MAIL_USERNAME'], 
-                          recipients=[app.config['MAIL_USERNAME']]) # Sends to yourself
-            
-            msg.body = f"""SYSTEM NOTIFICATION: USER QUERY
+        # --- 2. SEND SUPPORT EMAIL IN BACKGROUND ---
+        admin_body = f"""SYSTEM NOTIFICATION: USER QUERY
 --------------------------------------------------
 User: {user_name} ({user_email})
 Time: {datetime.datetime.now()}
@@ -111,11 +111,9 @@ MESSAGE:
 "{message_body}"
 --------------------------------------------------
 """
-            mail.send(msg)
-            flash("Message Sent Successfully! We will reply soon.")
-        except Exception as e:
-            flash(f"Error sending message: {e}")
-
+        send_email_background(f'📢 New Support Ticket: {user_name}', app.config['MAIL_USERNAME'], admin_body)
+        
+        flash("Message Sent Successfully! We will reply soon.")
         return redirect(url_for('contact'))
     return render_template('contact.html')
 
@@ -156,18 +154,17 @@ def save_job():
 def update_status(app_id, action):
     if 'admin_user' not in session: return redirect(url_for('login'))
     
-    # Get candidate info to send email
+    # Get candidate info
     candidate = db.get_application_by_id(app_id)
     
     if candidate:
         new_status = "Shortlisted" if action == 'accept' else "Rejected"
         db.update_status(app_id, new_status)
         
-        # --- 3. STATUS UPDATE EMAIL (REALISTIC) ---
-        try:
-            if new_status == "Shortlisted":
-                subject = f"Interview Invitation: {candidate['job_title']}"
-                body = f"""Dear {candidate['name']},
+        # --- 3. SEND STATUS EMAIL IN BACKGROUND ---
+        if new_status == "Shortlisted":
+            subject = f"Interview Invitation: {candidate['job_title']}"
+            body = f"""Dear {candidate['name']},
 
 Great news! Your application for {candidate['job_title']} has been SHORTLISTED.
 
@@ -176,9 +173,9 @@ Tracking ID: {candidate['tracking_code']}
 
 Congratulations!
 HR Team, Smart Recruitment Corp."""
-            else:
-                subject = f"Update on your application: {candidate['job_title']}"
-                body = f"""Dear {candidate['name']},
+        else:
+            subject = f"Update on your application: {candidate['job_title']}"
+            body = f"""Dear {candidate['name']},
 
 Thank you for applying for {candidate['job_title']}.
 After careful review, we have decided to move forward with other candidates who better match our current needs.
@@ -188,12 +185,8 @@ We will keep your resume on file for future openings.
 Sincerely,
 Talent Acquisition Team"""
 
-            msg = Message(subject, sender=app.config['MAIL_USERNAME'], recipients=[candidate['email']])
-            msg.body = body
-            mail.send(msg)
-            print(f"✅ Status email sent to {candidate['email']}")
-        except Exception as e:
-            print(f"❌ Status email failed: {e}")
+        # Call background function
+        send_email_background(subject, candidate['email'], body)
 
     return redirect(url_for('admin_dashboard'))
 
