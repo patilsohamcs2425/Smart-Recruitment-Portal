@@ -158,6 +158,16 @@ def delete_application(app_id):
 def logout():
     session.clear()
     return redirect(url_for('home'))
-
+@app.route('/debug-email')
+def debug_email():
+    try:
+        # Force a direct, non-background email to see the error
+        msg = Message("Debug Test", recipients=['patilsohamcs242503@gmail.com'])
+        msg.body = "If you get this, the email system is working!"
+        mail.send(msg)
+        return "<h1>✅ SUCCESS: Email Sent! Check your inbox.</h1>"
+    except Exception as e:
+        # Show the EXACT error on the screen
+        return f"<h1>❌ EMAIL ERROR:</h1><p>{str(e)}</p>"
 if __name__ == '__main__':
     app.run(debug=True)
