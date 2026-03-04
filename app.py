@@ -16,8 +16,8 @@ app.config['MAIL_SERVER'] = 'smtp.gmail.com'
 app.config['MAIL_PORT'] = 587             # Port 587 is best for TLS
 app.config['MAIL_USE_TLS'] = True         # Must be True
 app.config['MAIL_USE_SSL'] = False        # Must be False
-app.config['MAIL_USERNAME'] = 'patilsohamcs242503@gmail.com'
-app.config['MAIL_PASSWORD'] = 'byqw arux mmds evqg'  # Your App Password
+app.config['MAIL_USERNAME'] = 'gamingitsx@gmail.com'
+app.config['MAIL_PASSWORD'] = 'fjbs qgjk uwpi adsf'  # Your App Password
 app.config['MAIL_DEFAULT_SENDER'] = ('Smart Recruit AI', 'patilsohamcs242503@gmail.com')
 app.config['MAIL_DEBUG'] = True           # This prints detailed errors to logs
 
