@@ -10,17 +10,16 @@ app = Flask(__name__)
 app.secret_key = "secret_key_for_session"
 app.config['UPLOAD_FOLDER'] = 'uploads'
 
-# --- EMAIL CONFIGURATION (THE FIX) ---
+# --- FORCE EMAIL CONFIGURATION ---
+# We are HARDCODING the password to ensure Render sees it.
 app.config['MAIL_SERVER'] = 'smtp.gmail.com'
-# Switched to Port 587 (TLS) -> More reliable on Render/Cloud
-app.config['MAIL_PORT'] = 587
-app.config['MAIL_USE_TLS'] = True  # MUST be True for Port 587
-app.config['MAIL_USE_SSL'] = False # MUST be False for Port 587
-
-# Credentials
-app.config['MAIL_USERNAME'] = os.environ.get('MAIL_USERNAME', 'patilsohamcs242503@gmail.com')
-app.config['MAIL_PASSWORD'] = os.environ.get('MAIL_PASSWORD', 'byqw arux mmds evqg') # Ensure this matches your App Password
-app.config['MAIL_DEFAULT_SENDER'] = app.config['MAIL_USERNAME'] # Critical for avoiding Spam filters
+app.config['MAIL_PORT'] = 587             # Port 587 is best for TLS
+app.config['MAIL_USE_TLS'] = True         # Must be True
+app.config['MAIL_USE_SSL'] = False        # Must be False
+app.config['MAIL_USERNAME'] = 'patilsohamcs242503@gmail.com'
+app.config['MAIL_PASSWORD'] = 'byqw arux mmds evqg'  # Your App Password
+app.config['MAIL_DEFAULT_SENDER'] = ('Smart Recruit AI', 'patilsohamcs242503@gmail.com')
+app.config['MAIL_DEBUG'] = True           # This prints detailed errors to logs
 
 mail = Mail(app)
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
@@ -28,18 +27,17 @@ db = DatabaseManager()
 
 # --- BACKGROUND EMAIL WORKER ---
 def send_async_email(app, msg):
-    # We must activate the "app context" so the thread knows the configs
     with app.app_context():
         try:
             mail.send(msg)
-            print(f"✅ Email sent to {msg.recipients}")
+            print(f"✅ EMAIL SUCCESS: Sent to {msg.recipients}")
         except Exception as e:
-            print(f"❌ Email Failed: {e}")
+            # This will print the EXACT reason why it failed in Render Logs
+            print(f"❌ EMAIL FAILED: {str(e)}")
 
 def send_email_background(subject, recipient, body):
     msg = Message(subject, recipients=[recipient])
     msg.body = body
-    # Pass the actual 'app' object to the thread
     Thread(target=send_async_email, args=(app, msg)).start()
 
 # --- ROUTES ---
@@ -50,7 +48,7 @@ def home():
         jobs = db.get_all_jobs()
         return render_template('apply.html', jobs=jobs)
     except Exception as e:
-        return f"Database/Connection Error: {e}"
+        return f"Database Error: {e}"
 
 @app.route('/upload', methods=['POST'])
 def upload_resume():
@@ -67,19 +65,10 @@ def upload_resume():
             job = db.get_job_by_id(job_id)
             job_title = job['title'] if job else "Unknown Role"
 
-            # 1. Save to Database
             tracking_id = db.add_application(name, email, job_id, filename, job_title)
             
-            # 2. Trigger Email in Background
-            body = f"""Dear {name},
-
-We have received your application for {job_title}.
-
-Tracking ID: {tracking_id}
-Check Status: https://smart-recruit.onrender.com/track
-
-Best Regards,
-HR Team"""
+            # Send Email
+            body = f"Dear {name},\n\nWe received your application for {job_title}.\nTracking ID: {tracking_id}\n\nBest,\nSmart Recruit AI"
             send_email_background(f"Application Received: {job_title}", email, body)
 
             return render_template('success.html', name=name, tracking_id=tracking_id)
@@ -151,11 +140,10 @@ def update_status(app_id, action):
     new_status = "Shortlisted" if action == 'accept' else "Rejected"
     db.update_status(app_id, new_status)
     
-    # Send Status Email
     candidate = db.get_application_by_id(app_id)
     if candidate:
-        subject = "Interview Update" if new_status == "Shortlisted" else "Application Status"
-        body = f"Dear {candidate['name']},\n\nYour status: {new_status}.\n\nBest,\nHR Team"
+        subject = f"Your Application Status: {new_status}"
+        body = f"Dear {candidate['name']},\n\nYour application status has been updated to: {new_status}.\n\nBest,\nSmart Recruit AI"
         send_email_background(subject, candidate['email'], body)
 
     return redirect(url_for('admin_dashboard'))
